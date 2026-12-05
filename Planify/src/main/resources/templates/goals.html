@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Цели — Planify</title>
+  <!-- CSRF-токены для fetch/AJAX запросов Spring Security -->
+  <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}"/>
+  <meta name="_csrf_header" th:content="${_csrf != null ? _csrf.headerName : 'X-CSRF-TOKEN'}"/>
+  <style>
+    :root {
+      --bg-body: #f5f7fb;
+      --bg-card: #ffffff;
+      --bg-muted: #f1f5f9;
+      --border-color: #e2e8f0;
+      --text-main: #0f172a;
+      --text-secondary: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --danger: #ef4444;
+      --danger-soft: #fef2f2;
+      --success: #16a34a;
+      --radius-lg: 16px;
+      --radius-md: 10px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ===== Сайдбар (в стиле твоего /home) ===== */
+    .sidebar {
+      width: 240px;
+      background: var(--bg-card);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px 16px;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 100;
+      transition: transform 0.25s ease;
+    }
+
+    .brand {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--accent);
+      padding: 0 12px 24px;
+      text-decoration: none;
+      display: block;
+    }
+
+    .nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      text-decoration: none;
+      color: #334155;
+      font-size: 15px;
+      font-weight: 500;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-link .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+
+    .nav-link:hover {
+      background: var(--bg-muted);
+    }
+
+    .nav-link.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .nav-link.active .dot {
+      background: var(--accent);
+    }
+
+    .sidebar-bottom {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-top: 1px solid var(--border-color);
+      padding-top: 16px;
+    }
+
+    .logout-btn {
+      width: 100%;
+      padding: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .logout-btn:hover {
+      background: var(--bg-muted);
+    }
+
+    /* ===== Основной контент ===== */
+    .main-wrapper {
+      margin-left: 240px;
+      flex: 1;
+      padding: 28px 32px;
+      max-width: 1200px;
+    }
+
+    .mobile-header {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .burger-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .page-header {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 24px 28px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .page-header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .page-header p {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    /* ===== Вкладки периодов ===== */
+    .tabs {
+      display: inline-flex;
+      background: var(--bg-muted);
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 18px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+    }
+
+    .tab-btn.active {
+      background: var(--bg-card);
+      color: var(--accent);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    /* ===== Сетка контента ===== */
+    .content-grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .content-grid.single-col {
+      grid-template-columns: 1fr;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .badge {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    /* ===== Селектор года ===== */
+    .year-selector {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-main);
+      transition: background 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-muted);
+    }
+
+    .year-label {
+      font-size: 18px;
+      font-weight: 700;
+      min-width: 70px;
+      text-align: center;
+    }
+
+    /* ===== Сетка 12 месяцев ===== */
+    .months-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .month-btn {
+      padding: 11px 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      color: var(--text-main);
+      transition: all 0.15s;
+    }
+
+    .month-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .month-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* ===== Календарь (Неделя / День) ===== */
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .calendar-month-title {
+      font-size: 15px;
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+
+    .calendar-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .calendar-days {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .calendar-week-row {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      border-radius: 9px;
+      transition: background 0.15s;
+    }
+
+    /* Режим выбора недели: подсвечивается вся строка (Пн-Вс) */
+    .calendar-week-row.week-mode {
+      cursor: pointer;
+    }
+
+    .calendar-week-row.week-mode:hover {
+      background: var(--bg-muted);
+    }
+
+    .calendar-week-row.week-mode.selected-week {
+      background: var(--accent-soft);
+      outline: 1.5px solid var(--accent);
+    }
+
+    .calendar-week-row.week-mode.selected-week .day-cell {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .day-cell {
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      border-radius: 8px;
+      user-select: none;
+    }
+
+    .day-cell.other-month {
+      color: #cbd5e1;
+    }
+
+    .day-cell.today {
+      border: 1px solid var(--accent);
+      font-weight: 600;
+    }
+
+    /* Режим выбора конкретного дня */
+    .day-mode .day-cell {
+      cursor: pointer;
+    }
+
+    .day-mode .day-cell:hover {
+      background: var(--bg-muted);
+    }
+
+    .day-mode .day-cell.selected-day {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    /* ===== Список целей ===== */
+    .goals-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .empty-state {
+      background: var(--bg-muted);
+      color: var(--text-secondary);
+      padding: 18px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      text-align: center;
+    }
+
+    .goal-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      transition: border-color 0.15s;
+    }
+
+    .goal-item:hover {
+      border-color: #cbd5e1;
+    }
+
+    .goal-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .goal-checkbox {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 2px solid #cbd5e1;
+      background: #fff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+
+    .goal-checkbox.checked {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .goal-text-wrap {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .goal-title {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .goal-item.completed .goal-title {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+
+    .goal-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .goal-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .action-btn {
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .action-btn:hover {
+      background: var(--bg-muted);
+      color: var(--text-main);
+    }
+
+    .action-btn.delete:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+
+    /* ===== Кнопка и форма добавления ===== */
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-muted);
+    }
+
+    .add-goal-form {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--bg-muted);
+      padding: 14px;
+      border-radius: var(--radius-md);
+      margin-top: 8px;
+    }
+
+    .add-goal-form.open {
+      display: flex;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+      outline: none;
+    }
+
+    .form-input:focus {
+      border-color: var(--accent);
+    }
+
+    .form-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* ===== Адаптивность ===== */
+    @media (max-width: 900px) {
+      .content-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .sidebar {
+        transform: translateX(-100%);
+      }
+      .sidebar.open {
+        transform: translateX(0);
+      }
+      .main-wrapper {
+        margin-left: 0;
+        padding: 18px;
+      }
+      .mobile-header {
+        display: flex;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Боковое меню -->
+<aside class="sidebar" id="sidebar">
+  <div>
+    <a th:href="@{/home}" href="/home" class="brand">Planify</a>
+    <ul class="nav-list">
+      <a th:href="@{/home}" href="/home" class="nav-link">Главная</a>      <li><a th:href="@{/goals}" href="/goals" class="nav-link active"><span class="dot"></span>Цели</a></li>
+      <li><a th:href="@{/events}" href="/events" class="nav-link"><span class="dot"></span>События</a></li>
+      <li><a th:href="@{/thoughts}" href="/thoughts" class="nav-link"><span class="dot"></span>Мысли</a></li>
+      <li><a th:href="@{/habits}" href="/habits" class="nav-link"><span class="dot"></span>Привычки</a></li>
+    </ul>
+  </div>
+
+  <div class="sidebar-bottom">
+    <a th:href="@{/profile}" href="/profile" class="nav-link"><span class="dot"></span>Профиль</a>
+    <form th:action="@{/logout}" action="/logout" method="post">
+      <button type="submit" class="logout-btn">Выйти</button>
+    </form>
+  </div>
+</aside>
+
+<!-- Основная область -->
+<main class="main-wrapper">
+  <div class="mobile-header">
+    <button class="burger-btn" id="burgerBtn" aria-label="Меню">☰</button>
+    <strong style="color: var(--accent); font-size: 18px;">Planify</strong>
+  </div>
+
+  <!-- Шапка раздела и 4 вкладки -->
+  <div class="page-header">
+    <div>
+      <h1>Цели</h1>
+      <p id="periodSubtitle">Планируйте задачи на год, месяц, неделю и день</p>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-type="YEAR">На год</button>
+      <button class="tab-btn" data-type="MONTH">На месяц</button>
+      <button class="tab-btn" data-type="WEEK">На неделю</button>
+      <button class="tab-btn" data-type="DAY">На день</button>
+    </div>
+  </div>
+
+  <!-- Сетка: слева выбор периода, справа список целей -->
+  <div class="content-grid" id="contentGrid">
+    <!-- Левая карточка: пикер года / месяцев / недели / дня -->
+    <div class="card" id="pickerCard">
+      <!-- Режим YEAR -->
+      <div id="yearPickerSection">
+        <div class="card-title">Выберите год</div>
+        <div class="year-selector">
+          <button class="icon-btn" id="prevYearBtn">←</button>
+          <span class="year-label" id="selectedYearText">2026</span>
+          <button class="icon-btn" id="nextYearBtn">→</button>
+        </div>
+        <p style="font-size: 13px; color: var(--text-secondary);">
+          Цели действуют с 1 января по 31 декабря выбранного года.
+        </p>
+      </div>
+
+      <!-- Режим MONTH -->
+      <div id="monthPickerSection" style="display: none;">
+        <div class="card-title">Выберите месяц</div>
+        <div class="year-selector">
+          <button class="icon-btn" id="prevMonthYearBtn">←</button>
+          <span class="year-label" id="monthYearText">2026</span>
+          <button class="icon-btn" id="nextMonthYearBtn">→</button>
+        </div>
+        <div class="months-grid" id="monthsGrid"></div>
+      </div>
+
+      <!-- Режим WEEK и DAY (общий календарь) -->
+      <div id="calendarPickerSection" style="display: none;">
+        <div class="calendar-header">
+          <button class="icon-btn" id="prevCalMonthBtn">←</button>
+          <span class="calendar-month-title" id="calendarMonthTitle">Декабрь 2026</span>
+          <button class="icon-btn" id="nextCalMonthBtn">→</button>
+        </div>
+        <div class="calendar-weekdays">
+          <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+        </div>
+        <div class="calendar-days" id="calendarDays"></div>
+      </div>
+    </div>
+
+    <!-- Правая карточка: список целей на выбранный период -->
+    <div class="card">
+      <div class="card-title">
+        <span id="goalsListHeading">Цели на 2026 год</span>
+        <span class="badge" id="goalsCountBadge">0</span>
+      </div>
+
+      <div class="goals-list" id="goalsList">
+        <div class="empty-state">Загрузка целей...</div>
+      </div>
+
+      <!-- Кнопка открытия формы -->
+      <button type="button" class="btn-primary" id="showAddFormBtn">+ Добавить новую цель</button>
+
+      <!-- Форма добавления цели -->
+      <form class="add-goal-form" id="addGoalForm">
+        <input type="text" class="form-input" id="goalTitleInput"
+               placeholder="Название цели (например: Прочитать 12 книг)" maxlength="255" required>
+        <input type="text" class="form-input" id="goalDescInput"
+               placeholder="Подробности (необязательно)">
+        <div class="form-row">
+          <button type="submit" class="btn-primary">Сохранить</button>
+          <button type="button" class="btn-secondary" id="cancelAddBtn">Отмена</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+
+<script>
+  // ===== Утилиты работы с датами (локальное время без сдвига UTC) =====
+  function formatDateISO(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function getMonday(date) {
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const day = d.getDay(); // 0 (Вс) .. 6 (Сб)
+    const diff = day === 0 ? -6 : 1 - day;
+    d.setDate(d.getDate() + diff);
+    return d;
+  }
+
+  function addDays(date, days) {
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    d.setDate(d.getDate() + days);
+    return d;
+  }
+
+  const MONTHS_RU = [
+    'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+    'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+  ];
+
+  const MONTHS_GENITIVE = [
+    'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+    'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
+  ];
+
+  // ===== Состояние приложения =====
+  const today = new Date();
+  const state = {
+    type: 'YEAR', // YEAR | MONTH | WEEK | DAY
+    selectedYear: today.getFullYear(),
+    selectedMonth: today.getMonth(), // 0..11
+    selectedWeekStart: getMonday(today),
+    selectedDay: new Date(today.getFullYear(), today.getMonth(), today.getDate()),
+    calendarViewYear: today.getFullYear(),
+    calendarViewMonth: today.getMonth(),
+    goals: []
+  };
+
+  // ===== CSRF-заголовки для Spring Security =====
+  function getHeaders(withJson = false) {
+    const headers = {};
+    if (withJson) {
+      headers['Content-Type'] = 'application/json';
+    }
+    const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+    const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
+    if (csrfToken && csrfHeader) {
+      headers[csrfHeader] = csrfToken;
+    }
+    return headers;
+  }
+
+  // Вычисляет periodStart (YYYY-MM-DD) для текущего режима
+  function getCurrentPeriodStart() {
+    if (state.type === 'YEAR') {
+      return `${state.selectedYear}-01-01`;
+    }
+    if (state.type === 'MONTH') {
+      const m = String(state.selectedMonth + 1).padStart(2, '0');
+      return `${state.selectedYear}-${m}-01`;
+    }
+    if (state.type === 'WEEK') {
+      return formatDateISO(state.selectedWeekStart);
+    }
+    return formatDateISO(state.selectedDay);
+  }
+
+  // Обновляет заголовок над списком целей
+  function updateHeading() {
+    const headingEl = document.getElementById('goalsListHeading');
+    if (state.type === 'YEAR') {
+      headingEl.textContent = `Цели на ${state.selectedYear} год`;
+    } else if (state.type === 'MONTH') {
+      headingEl.textContent = `Цели на ${MONTHS_RU[state.selectedMonth].toLowerCase()} ${state.selectedYear}`;
+    } else if (state.type === 'WEEK') {
+      const end = addDays(state.selectedWeekStart, 6);
+      headingEl.textContent = `Неделя: ${state.selectedWeekStart.getDate()} ${MONTHS_GENITIVE[state.selectedWeekStart.getMonth()]} — ${end.getDate()} ${MONTHS_GENITIVE[end.getMonth()]}`;
+    } else {
+      headingEl.textContent = `Цели на ${state.selectedDay.getDate()} ${MONTHS_GENITIVE[state.selectedDay.getMonth()]} ${state.selectedDay.getFullYear()}`;
+    }
+  }
+
+  // ===== API запросы =====
+  async function loadGoals() {
+    const listEl = document.getElementById('goalsList');
+    listEl.innerHTML = '<div class="empty-state">Загрузка целей...</div>';
+    updateHeading();
+
+    const periodStart = getCurrentPeriodStart();
+    try {
+      const response = await fetch(`/api/goals?type=${state.type}&date=${periodStart}`);
+      if (!response.ok) throw new Error('Ошибка загрузки');
+      state.goals = await response.json();
+      renderGoals();
+    } catch (err) {
+      listEl.innerHTML = '<div class="empty-state">Не удалось загрузить цели. Проверьте подключение к API.</div>';
+      document.getElementById('goalsCountBadge').textContent = '0';
+    }
+  }
+
+  async function createGoal(title, description) {
+    const payload = {
+      title: title,
+      description: description || null,
+      periodType: state.type,
+      periodStart: getCurrentPeriodStart()
+    };
+
+    const response = await fetch('/api/goals', {
+      method: 'POST',
+      headers: getHeaders(true),
+      body: JSON.stringify(payload)
+    });
+
+    if (response.ok) {
+      await loadGoals();
+    } else {
+      alert('Не удалось сохранить цель');
+    }
+  }
+
+  async function toggleGoalComplete(id) {
+    const response = await fetch(`/api/goals/${id}/complete`, {
+      method: 'PATCH',
+      headers: getHeaders(false)
+    });
+    if (response.ok) {
+      await loadGoals();
+    }
+  }
+
+  async function editGoal(goal) {
+    const newTitle = prompt('Изменить текст цели:', goal.title);
+    if (newTitle === null) return;
+    const trimmed = newTitle.trim();
+    if (!trimmed) return;
+
+    const response = await fetch(`/api/goals/${goal.id}`, {
+      method: 'PUT',
+      headers: getHeaders(true),
+      body: JSON.stringify({
+        title: trimmed,
+        description: goal.description || null
+      })
+    });
+
+    if (response.ok) {
+      await loadGoals();
+    } else {
+      alert('Ошибка при обновлении цели');
+    }
+  }
+
+  async function deleteGoal(id) {
+    if (!confirm('Удалить эту цель?')) return;
+
+    const response = await fetch(`/api/goals/${id}`, {
+      method: 'DELETE',
+      headers: getHeaders(false)
+    });
+
+    if (response.ok) {
+      await loadGoals();
+    } else {
+      alert('Ошибка при удалении цели');
+    }
+  }
+
+  // ===== Рендер списка целей =====
+  function renderGoals() {
+    const listEl = document.getElementById('goalsList');
+    const badgeEl = document.getElementById('goalsCountBadge');
+    badgeEl.textContent = state.goals.length;
+
+    if (!state.goals.length) {
+      listEl.innerHTML = '<div class="empty-state">На этот период целей пока нет. Добавьте первую!</div>';
+      return;
+    }
+
+    listEl.innerHTML = '';
+    state.goals.forEach(goal => {
+      const isCompleted = Boolean(goal.completed ?? goal.isCompleted);
+      const item = document.createElement('div');
+      item.className = `goal-item ${isCompleted ? 'completed' : ''}`;
+
+      const left = document.createElement('div');
+      left.className = 'goal-left';
+
+      const checkbox = document.createElement('button');
+      checkbox.type = 'button';
+      checkbox.className = `goal-checkbox ${isCompleted ? 'checked' : ''}`;
+      checkbox.innerHTML = isCompleted ? '✓' : '';
+      checkbox.title = isCompleted ? 'Снять отметку' : 'Отметить выполненной';
+      checkbox.addEventListener('click', () => toggleGoalComplete(goal.id));
+
+      const textWrap = document.createElement('div');
+      textWrap.className = 'goal-text-wrap';
+
+      const titleEl = document.createElement('span');
+      titleEl.className = 'goal-title';
+      titleEl.textContent = goal.title;
+      textWrap.appendChild(titleEl);
+
+      if (goal.description) {
+        const descEl = document.createElement('span');
+        descEl.className = 'goal-desc';
+        descEl.textContent = goal.description;
+        textWrap.appendChild(descEl);
+      }
+
+      left.appendChild(checkbox);
+      left.appendChild(textWrap);
+
+      const actions = document.createElement('div');
+      actions.className = 'goal-actions';
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'action-btn';
+      editBtn.textContent = 'Изменить';
+      editBtn.addEventListener('click', () => editGoal(goal));
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'action-btn delete';
+      delBtn.textContent = 'Удалить';
+      delBtn.addEventListener('click', () => deleteGoal(goal.id));
+
+      actions.appendChild(editBtn);
+      actions.appendChild(delBtn);
+
+      item.appendChild(left);
+      item.appendChild(actions);
+      listEl.appendChild(item);
+    });
+  }
+
+  // ===== Рендер пикеров (Год, Месяцы, Календарь Недели и Дня) =====
+  function renderMonthsGrid() {
+    document.getElementById('monthYearText').textContent = state.selectedYear;
+    const grid = document.getElementById('monthsGrid');
+    grid.innerHTML = '';
+
+    MONTHS_RU.forEach((name, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `month-btn ${idx === state.selectedMonth ? 'active' : ''}`;
+      btn.textContent = name;
+      btn.addEventListener('click', () => {
+        state.selectedMonth = idx;
+        renderMonthsGrid();
+        loadGoals();
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  function renderCalendar() {
+    const titleEl = document.getElementById('calendarMonthTitle');
+    titleEl.textContent = `${MONTHS_RU[state.calendarViewMonth]} ${state.calendarViewYear}`;
+
+    const daysContainer = document.getElementById('calendarDays');
+    daysContainer.innerHTML = '';
+    daysContainer.className = `calendar-days ${state.type === 'DAY' ? 'day-mode' : ''}`;
+
+    const firstDayOfMonth = new Date(state.calendarViewYear, state.calendarViewMonth, 1);
+    const startMonday = getMonday(firstDayOfMonth);
+    const todayISO = formatDateISO(today);
+    const selectedWeekISO = formatDateISO(state.selectedWeekStart);
+    const selectedDayISO = formatDateISO(state.selectedDay);
+
+    // Строим 6 недель (42 дня)
+    let cursor = new Date(startMonday);
+    for (let w = 0; w < 6; w++) {
+      const weekMonday = new Date(cursor);
+      const weekMondayISO = formatDateISO(weekMonday);
+
+      const weekRow = document.createElement('div');
+      weekRow.className = 'calendar-week-row';
+
+      if (state.type === 'WEEK') {
+        weekRow.classList.add('week-mode');
+        if (weekMondayISO === selectedWeekISO) {
+          weekRow.classList.add('selected-week');
+        }
+        weekRow.addEventListener('click', () => {
+          state.selectedWeekStart = weekMonday;
+          renderCalendar();
+          loadGoals();
+        });
+      }
+
+      for (let d = 0; d < 7; d++) {
+        const cellDate = new Date(cursor);
+        const cellISO = formatDateISO(cellDate);
+
+        const cell = document.createElement('div');
+        cell.className = 'day-cell';
+        cell.textContent = cellDate.getDate();
+
+        if (cellDate.getMonth() !== state.calendarViewMonth) {
+          cell.classList.add('other-month');
+        }
+        if (cellISO === todayISO) {
+          cell.classList.add('today');
+        }
+        if (state.type === 'DAY' && cellISO === selectedDayISO) {
+          cell.classList.add('selected-day');
+        }
+
+        if (state.type === 'DAY') {
+          cell.addEventListener('click', () => {
+            state.selectedDay = cellDate;
+            if (cellDate.getMonth() !== state.calendarViewMonth) {
+              state.calendarViewMonth = cellDate.getMonth();
+              state.calendarViewYear = cellDate.getFullYear();
+            }
+            renderCalendar();
+            loadGoals();
+          });
+        }
+
+        weekRow.appendChild(cell);
+        cursor.setDate(cursor.getDate() + 1);
+      }
+
+      daysContainer.appendChild(weekRow);
+    }
+  }
+
+  function switchTab(newType) {
+    state.type = newType;
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.type === newType);
+    });
+
+    document.getElementById('yearPickerSection').style.display = newType === 'YEAR' ? 'block' : 'none';
+    document.getElementById('monthPickerSection').style.display = newType === 'MONTH' ? 'block' : 'none';
+    document.getElementById('calendarPickerSection').style.display = (newType === 'WEEK' || newType === 'DAY') ? 'block' : 'none';
+
+    if (newType === 'YEAR') {
+      document.getElementById('selectedYearText').textContent = state.selectedYear;
+    } else if (newType === 'MONTH') {
+      renderMonthsGrid();
+    } else {
+      renderCalendar();
+    }
+
+    loadGoals();
+  }
+
+  // ===== Инициализация событий =====
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.type));
+  });
+
+  // Переключение года на вкладке YEAR
+  document.getElementById('prevYearBtn').addEventListener('click', () => {
+    state.selectedYear--;
+    document.getElementById('selectedYearText').textContent = state.selectedYear;
+    loadGoals();
+  });
+  document.getElementById('nextYearBtn').addEventListener('click', () => {
+    state.selectedYear++;
+    document.getElementById('selectedYearText').textContent = state.selectedYear;
+    loadGoals();
+  });
+
+  // Переключение года на вкладке MONTH
+  document.getElementById('prevMonthYearBtn').addEventListener('click', () => {
+    state.selectedYear--;
+    renderMonthsGrid();
+    loadGoals();
+  });
+  document.getElementById('nextMonthYearBtn').addEventListener('click', () => {
+    state.selectedYear++;
+    renderMonthsGrid();
+    loadGoals();
+  });
+
+  // Переключение месяцев в календаре (WEEK / DAY)
+  document.getElementById('prevCalMonthBtn').addEventListener('click', () => {
+    state.calendarViewMonth--;
+    if (state.calendarViewMonth < 0) {
+      state.calendarViewMonth = 11;
+      state.calendarViewYear--;
+    }
+    renderCalendar();
+  });
+  document.getElementById('nextCalMonthBtn').addEventListener('click', () => {
+    state.calendarViewMonth++;
+    if (state.calendarViewMonth > 11) {
+      state.calendarViewMonth = 0;
+      state.calendarViewYear++;
+    }
+    renderCalendar();
+  });
+
+  // Открытие/закрытие формы добавления цели
+  const showAddFormBtn = document.getElementById('showAddFormBtn');
+  const addGoalForm = document.getElementById('addGoalForm');
+  const goalTitleInput = document.getElementById('goalTitleInput');
+  const goalDescInput = document.getElementById('goalDescInput');
+
+  showAddFormBtn.addEventListener('click', () => {
+    addGoalForm.classList.add('open');
+    showAddFormBtn.style.display = 'none';
+    goalTitleInput.focus();
+  });
+
+  document.getElementById('cancelAddBtn').addEventListener('click', () => {
+    addGoalForm.classList.remove('open');
+    showAddFormBtn.style.display = 'inline-block';
+    addGoalForm.reset();
+  });
+
+  addGoalForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const title = goalTitleInput.value.trim();
+    const desc = goalDescInput.value.trim();
+    if (!title) return;
+
+    await createGoal(title, desc);
+    addGoalForm.reset();
+    addGoalForm.classList.remove('open');
+    showAddFormBtn.style.display = 'inline-block';
+  });
+
+  // Мобильное меню
+  document.getElementById('burgerBtn').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('open');
+  });
+
+  // Старт страницы
+  loadGoals();
+</script>
+</body>
+</html>

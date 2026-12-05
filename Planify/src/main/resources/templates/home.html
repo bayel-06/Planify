@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Главная — Planify</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-app: #f4f6f9;
+            --bg-surface: #ffffff;
+            --bg-subtle: #eef2f6;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --accent-soft: #eff6ff;
+            --sidebar-width: 250px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        .app-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Боковая панель */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--bg-surface);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 1040;
+            transition: transform 0.25s ease;
+        }
+
+        .sidebar-brand {
+            padding: 1.25rem 1.25rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand-logo {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--accent);
+            text-decoration: none;
+            letter-spacing: -0.02em;
+        }
+
+        .sidebar-nav {
+            padding: 1rem 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .nav-item-link {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.65rem 0.9rem;
+            border-radius: 0.65rem;
+            color: var(--text-main);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .nav-item-link:hover {
+            background-color: var(--bg-subtle);
+            color: var(--accent);
+        }
+
+        .nav-item-link.active {
+            background-color: var(--accent-soft);
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .nav-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: currentColor;
+            opacity: 0.7;
+            flex-shrink: 0;
+        }
+
+        .sidebar-footer {
+            padding: 0.9rem 0.75rem 1.1rem;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .btn-logout {
+            width: 100%;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-surface);
+            color: var(--text-main);
+            border-radius: 0.65rem;
+            padding: 0.6rem 0.9rem;
+            font-size: 0.92rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .btn-logout:hover {
+            background-color: #fef2f2;
+            border-color: #fecaca;
+            color: #b91c1c;
+        }
+
+        /* Затемнение фона на мобильных экранах */
+        .sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background-color: rgba(17, 24, 39, 0.4);
+            z-index: 1030;
+        }
+
+        .sidebar-backdrop.show {
+            display: block;
+        }
+
+        /* Основная область */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            padding: 1.75rem 2rem;
+            min-width: 0;
+        }
+
+        .mobile-topbar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            background-color: var(--bg-surface);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0.75rem 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 1020;
+        }
+
+        .burger-btn {
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-surface);
+            color: var(--text-main);
+            border-radius: 0.5rem;
+            width: 40px;
+            height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        .header-card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 1.35rem 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .clock-box {
+            text-align: right;
+        }
+
+        .clock-time {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent);
+            font-variant-numeric: tabular-nums;
+            line-height: 1.2;
+        }
+
+        .clock-date {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            text-transform: capitalize;
+        }
+
+        .planify-card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 1.35rem;
+            height: 100%;
+        }
+
+        .planify-card-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .badge-accent {
+            background-color: var(--accent-soft);
+            color: var(--accent);
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 0.25rem 0.6rem;
+            border-radius: 999px;
+        }
+
+        .list-clean {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+        }
+
+        .list-clean li {
+            background-color: var(--bg-subtle);
+            border-radius: 0.65rem;
+            padding: 0.65rem 0.85rem;
+            font-size: 0.92rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .btn-accent {
+            background-color: var(--accent);
+            border-color: var(--accent);
+            color: #ffffff;
+        }
+
+        .btn-accent:hover {
+            background-color: var(--accent-hover);
+            border-color: var(--accent-hover);
+            color: #ffffff;
+        }
+
+        @media (max-width: 991.98px) {
+            .mobile-topbar {
+                display: flex;
+            }
+
+            .app-layout {
+                display: block;
+            }
+
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 1.25rem 1rem;
+            }
+
+            .clock-box {
+                text-align: left;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Верхняя панель для телефонов и планшетов -->
+<div class="mobile-topbar">
+    <a class="brand-logo" th:href="@{/home}">Planify</a>
+    <button type="button" class="burger-btn" id="sidebarToggleBtn"
+            aria-label="Открыть меню" aria-controls="sidebarMenu" aria-expanded="false">
+        &#9776;
+    </button>
+</div>
+
+<!-- Затемнение при открытом меню на мобильном -->
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<div class="app-layout">
+    <!-- Боковое меню -->
+    <aside class="sidebar" id="sidebarMenu" aria-label="Боковое меню">
+        <div>
+            <div class="sidebar-brand">
+                <a class="brand-logo" th:href="@{/home}">Planify</a>
+                <button type="button" class="btn btn-sm btn-light d-lg-none" id="sidebarCloseBtn"
+                        aria-label="Закрыть меню">&times;</button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a class="nav-item-link active" th:href="@{/home}">
+                    <span class="nav-dot"></span>
+                    <span>Главная</span>
+                </a>
+                <a class="nav-item-link" th:href="@{/goals}">
+                    <span class="nav-dot"></span>
+                    <span>Цели</span>
+                </a>
+                <a class="nav-item-link" th:href="@{/events}">
+                    <span class="nav-dot"></span>
+                    <span>События</span>
+                </a>
+                <a class="nav-item-link" th:href="@{/thoughts}">
+                    <span class="nav-dot"></span>
+                    <span>Мысли</span>
+                </a>
+                <a class="nav-item-link" th:href="@{/habits}">
+                    <span class="nav-dot"></span>
+                    <span>Привычки</span>
+                </a>
+            </nav>
+        </div>
+
+        <div class="sidebar-footer">
+            <a class="nav-item-link" th:href="@{/profile}">
+                <span class="nav-dot"></span>
+                <span>Профиль</span>
+            </a>
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="btn-logout">Выйти</button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- Основной контент -->
+    <main class="main-content">
+        <!-- Приветствие, дата и время -->
+        <section class="header-card">
+            <div>
+                <h1 class="h4 fw-bold mb-1"
+                    th:text="'Привет, ' + (${userFirstName} ?: 'друг') + '!'">Привет, друг!</h1>
+                <p class="text-muted mb-0 small">Ваш план и ключевые задачи на сегодня</p>
+            </div>
+            <div class="clock-box">
+                <div class="clock-time" id="liveTime">--:--:--</div>
+                <div class="clock-date" id="liveDate">Загрузка даты...</div>
+            </div>
+        </section>
+
+        <!-- Карточки главной страницы -->
+        <div class="row g-4">
+            <!-- Цели на сегодня -->
+            <div class="col-12 col-xl-4">
+                <div class="planify-card">
+                    <div class="planify-card-title">
+                        <span>Цели на сегодня</span>
+                        <span class="badge-accent" id="todayGoalsCount">0</span>
+                    </div>
+                    <ul class="list-clean" id="todayGoalsList">
+                        <li class="text-muted">Загрузка целей...</li>
+                    </ul>
+                    <div class="mt-3">
+                        <a th:href="@{/goals}" class="btn btn-sm btn-accent">Все цели</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- События (сегодня и ближайшие 7 дней) -->
+            <div class="col-12 col-xl-4">
+                <div class="planify-card">
+                    <div class="planify-card-title">
+                        <span>События</span>
+                        <span class="badge-accent">7 дней</span>
+                    </div>
+                    <ul class="list-clean" id="upcomingEventsList">
+                        <li class="text-muted">Загрузка событий...</li>
+                    </ul>
+                    <div class="mt-3">
+                        <a th:href="@{/events}" class="btn btn-sm btn-outline-secondary">Календарь событий</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Погода -->
+            <div class="col-12 col-xl-4">
+                <div class="planify-card">
+                    <div class="planify-card-title">
+                        <span>Погода</span>
+                        <span class="badge-accent" id="weatherCity">Город</span>
+                    </div>
+                    <div id="weatherBox" class="text-muted small">
+                        Загрузка данных о погоде...
+                    </div>
+                    <div class="mt-3">
+                        <a th:href="@{/profile}" class="btn btn-sm btn-outline-secondary">Настроить город</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    (function () {
+        // 1. Логика боковой панели (адаптивность и активный пункт)
+        const sidebar = document.getElementById('sidebarMenu');
+        const backdrop = document.getElementById('sidebarBackdrop');
+        const toggleBtn = document.getElementById('sidebarToggleBtn');
+        const closeBtn = document.getElementById('sidebarCloseBtn');
+
+        function openSidebar() {
+            sidebar.classList.add('open');
+            backdrop.classList.add('show');
+            if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeSidebar() {
+            sidebar.classList.remove('open');
+            backdrop.classList.remove('show');
+            if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+            document.body.style.overflow = '';
+        }
+
+        if (toggleBtn) {
+            toggleBtn.addEventListener('click', function () {
+                if (sidebar.classList.contains('open')) {
+                    closeSidebar();
+                } else {
+                    openSidebar();
+                }
+            });
+        }
+
+        if (closeBtn) {
+            closeBtn.addEventListener('click', closeSidebar);
+        }
+
+        if (backdrop) {
+            backdrop.addEventListener('click', closeSidebar);
+        }
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && sidebar.classList.contains('open')) {
+                closeSidebar();
+            }
+        });
+
+        window.addEventListener('resize', function () {
+            if (window.innerWidth >= 992) {
+                closeSidebar();
+            }
+        });
+
+        // Подсветка активного пункта по текущему URL
+        const currentPath = window.location.pathname;
+        document.querySelectorAll('.sidebar-nav .nav-item-link, .sidebar-footer .nav-item-link').forEach(function (link) {
+            const href = link.getAttribute('href');
+            link.classList.remove('active');
+            if (href && currentPath.startsWith(href) && href !== '/') {
+                link.classList.add('active');
+            } else if (href === '/home' && (currentPath === '/' || currentPath === '/home')) {
+                link.classList.add('active');
+            }
+        });
+
+        // 2. Живые дата и время (обновляются каждую секунду)
+        const timeEl = document.getElementById('liveTime');
+        const dateEl = document.getElementById('liveDate');
+
+        function updateClock() {
+            const now = new Date();
+            if (timeEl) {
+                timeEl.textContent = now.toLocaleTimeString('ru-RU', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+            }
+            if (dateEl) {
+                dateEl.textContent = now.toLocaleDateString('ru-RU', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric'
+                });
+            }
+        }
+
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        // 3. Подгрузка данных для карточек главной страницы через REST API
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text == null ? '' : String(text);
+            return div.innerHTML;
+        }
+
+        async function loadUpcomingEvents() {
+            const listEl = document.getElementById('upcomingEventsList');
+            if (!listEl) return;
+            try {
+                const res = await fetch('/api/events/upcoming?days=7');
+                if (!res.ok) throw new Error('Ошибка загрузки');
+                const events = await res.json();
+                if (!Array.isArray(events) || events.length === 0) {
+                    listEl.innerHTML = '<li class="text-muted">Ближайших событий нет</li>';
+                    return;
+                }
+                listEl.innerHTML = events.map(function (ev) {
+                    const timePart = ev.eventTime ? ' · ' + escapeHtml(ev.eventTime.slice(0, 5)) : '';
+                    return '<li><span>' + escapeHtml(ev.title) + '</span><span class="text-muted small">' +
+                        escapeHtml(ev.eventDate || '') + timePart + '</span></li>';
+                }).join('');
+            } catch (e) {
+                listEl.innerHTML = '<li class="text-muted">Нет событий или API ещё не подключено</li>';
+            }
+        }
+
+        async function loadWeather() {
+            const boxEl = document.getElementById('weatherBox');
+            const cityEl = document.getElementById('weatherCity');
+            if (!boxEl) return;
+            try {
+                const res = await fetch('/api/weather');
+                if (!res.ok) throw new Error('Ошибка погоды');
+                const data = await res.json();
+                if (cityEl && data.city) {
+                    cityEl.textContent = data.city;
+                }
+                const temp = data.temperature != null ? data.temperature + '°C' : '';
+                const desc = data.description || '';
+                boxEl.innerHTML = '<div class="fs-4 fw-bold text-dark mb-1">' + escapeHtml(temp) + '</div>' +
+                    '<div>' + escapeHtml(desc) + '</div>';
+            } catch (e) {
+                boxEl.innerHTML = 'Укажите город в профиле или подключите <code>/api/weather</code>.';
+            }
+        }
+
+        loadUpcomingEvents();
+        loadWeather();
+    })();
+</script>
+</body>
+</html>
